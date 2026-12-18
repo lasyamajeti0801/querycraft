@@ -11,6 +11,7 @@ import { WorkspaceSettingsPage } from "@/pages/WorkspaceSettingsPage";
 import { DataSourcesPage } from "@/pages/DataSourcesPage";
 import { DatasetsPage } from "@/pages/DatasetsPage";
 import { AssistantPage } from "@/pages/AssistantPage";
+import { SqlEditorPage } from "@/pages/SqlEditorPage";
 
 function PlaceholderWorkspace({ title }: { title: string }) {
   return (
@@ -43,7 +44,7 @@ export default function App() {
                     <Routes>
                       <Route path="/" element={<PlaceholderWorkspace title="Enterprise Analytics Overview" />} />
                       <Route path="/assistant" element={<AssistantPage />} />
-                      <Route path="/sql-editor" element={<PlaceholderWorkspace title="SQL Editor & Schema Explorer" />} />
+                      <Route path="/sql-editor" element={<SqlEditorPage />} />
                       <Route path="/dashboards" element={<PlaceholderWorkspace title="Dashboards" />} />
                       <Route path="/datasources" element={<DataSourcesPage />} />
                       <Route path="/datasets" element={<DatasetsPage />} />
