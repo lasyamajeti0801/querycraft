@@ -1,4 +1,5 @@
 """SQLAlchemy ORM models package."""
+from app.models.datasource import DataSource, Dataset, DatasetVersion
 from app.models.user import AuditEvent, User, UserSession, VerificationToken
 from app.models.workspace import (
     Department,
@@ -18,4 +19,7 @@ __all__ = [
     "Department",
     "WorkspaceMembership",
     "WorkspaceInvitation",
+    "DataSource",
+    "Dataset",
+    "DatasetVersion",
 ]
