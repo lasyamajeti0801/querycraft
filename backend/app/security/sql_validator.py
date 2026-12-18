@@ -5,16 +5,13 @@ from sqlglot import exp
 
 from app.sql.transpiler import normalize_dialect
 
-FORBIDDEN_EXPRESSIONS = (
-    exp.Drop,
-    exp.Delete,
-    exp.Update,
-    exp.Insert,
-    exp.Alter,
-    exp.Create,
-    exp.Command,
-    exp.Grant,
-    exp.Revoke,
+FORBIDDEN_EXPRESSIONS = tuple(
+    cls
+    for cls in (
+        getattr(exp, name, None)
+        for name in ("Drop", "Delete", "Update", "Insert", "Alter", "Create", "Command", "Grant", "Revoke")
+    )
+    if cls is not None
 )
 
 
