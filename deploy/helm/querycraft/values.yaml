@@ -1,0 +1,10 @@
+replicaCount: 2
+backend:
+  image: querycraft/backend:1.0.0
+  port: 8000
+frontend:
+  image: querycraft/frontend:1.0.0
+  port: 80
+ingress:
+  enabled: true
+  host: querycraft.example.com
