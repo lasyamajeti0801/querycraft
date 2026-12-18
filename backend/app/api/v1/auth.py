@@ -7,6 +7,9 @@ from app.db.session import get_db
 from app.models.user import User, UserSession
 from app.schemas.auth import (
     LoginRequest,
+    MfaVerifyRequest,
+    PasswordResetConfirmRequest,
+    PasswordResetRequest,
     RefreshTokenRequest,
     RegisterRequest,
     RegisterResponse,
@@ -17,9 +20,14 @@ from app.schemas.auth import (
 )
 from app.services.auth_service import (
     authenticate_user,
+    confirm_password_reset,
+    create_password_reset,
+    disable_mfa_for_user,
+    enable_mfa_for_user,
     register_user,
     revoke_session_by_token,
     rotate_refresh_token,
+    setup_mfa_for_user,
     verify_email_token,
 )
 
@@ -88,3 +96,46 @@ def revoke_session(
         raise HTTPException(status_code=404, detail="Session not found")
     session.revoked = True
     db.commit()
+
+
+@router.post("/password-reset/request")
+def request_password_reset(payload: PasswordResetRequest, db: Session = Depends(get_db)):
+    """Request a password reset token for an account."""
+    token = create_password_reset(db, payload.email)
+    return {
+        "message": "If an account exists for that email, reset instructions have been issued.",
+        "reset_token": token,
+    }
+
+
+@router.post("/password-reset/confirm")
+def confirm_reset(payload: PasswordResetConfirmRequest, db: Session = Depends(get_db)):
+    """Confirm password reset with single-use token."""
+    confirm_password_reset(db, payload.token, payload.new_password)
+    return {"message": "Password reset successful"}
+
+
+@router.post("/mfa/setup")
+def mfa_setup(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Generate a TOTP MFA secret and provisioning URI."""
+    return setup_mfa_for_user(db, current_user)
+
+
+@router.post("/mfa/enable", response_model=UserResponse)
+def mfa_enable(
+    payload: MfaVerifyRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Verify TOTP code and enable MFA."""
+    return enable_mfa_for_user(db, current_user, payload.code)
+
+
+@router.post("/mfa/disable", response_model=UserResponse)
+def mfa_disable(
+    payload: MfaVerifyRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Verify TOTP code and disable MFA."""
+    return disable_mfa_for_user(db, current_user, payload.code)
