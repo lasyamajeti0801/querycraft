@@ -13,6 +13,7 @@ from app.api.v1 import (
     datasources,
     health,
     queries,
+    reports,
     security,
     sql_gen,
     workspaces,
@@ -70,6 +71,7 @@ def create_app() -> FastAPI:
     application.include_router(queries.router, prefix=settings.api_v1_prefix)
     application.include_router(analytics.router, prefix=settings.api_v1_prefix)
     application.include_router(dashboards.router, prefix=settings.api_v1_prefix)
+    application.include_router(reports.router, prefix=settings.api_v1_prefix)
     return application
 
 
