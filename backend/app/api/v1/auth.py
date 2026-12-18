@@ -1,16 +1,27 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.deps import get_current_user
 from app.db.session import get_db
+from app.models.user import User, UserSession
 from app.schemas.auth import (
     LoginRequest,
+    RefreshTokenRequest,
     RegisterRequest,
     RegisterResponse,
+    SessionResponse,
     TokenResponse,
     UserResponse,
     VerifyEmailRequest,
 )
-from app.services.auth_service import authenticate_user, register_user, verify_email_token
+from app.services.auth_service import (
+    authenticate_user,
+    register_user,
+    revoke_session_by_token,
+    rotate_refresh_token,
+    verify_email_token,
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -35,3 +46,45 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     ip = request.client.host if request.client else None
     ua = request.headers.get("User-Agent")
     return authenticate_user(db, payload.email, payload.password, payload.mfa_code, ip_address=ip, user_agent=ua)
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh_tokens(payload: RefreshTokenRequest, request: Request, db: Session = Depends(get_db)):
+    """Rotate a valid refresh token and issue a fresh token pair."""
+    ip = request.client.host if request.client else None
+    return rotate_refresh_token(db, payload.refresh_token, ip_address=ip)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    payload: RefreshTokenRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Revoke the current refresh session."""
+    revoke_session_by_token(db, payload.refresh_token, current_user.id)
+
+
+@router.get("/sessions", response_model=list[SessionResponse])
+def list_sessions(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """List all authentication sessions for the current user."""
+    sessions = db.scalars(
+        select(UserSession).where(UserSession.user_id == current_user.id).order_by(UserSession.created_at.desc())
+    ).all()
+    return list(sessions)
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_session(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Revoke a specific session belonging to the current user."""
+    session = db.scalar(
+        select(UserSession).where(UserSession.id == session_id, UserSession.user_id == current_user.id)
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    session.revoked = True
+    db.commit()
