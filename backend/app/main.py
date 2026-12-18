@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import account, assistant, auth, datasets, datasources, health, security, sql_gen, workspaces
+from app.api.v1 import account, assistant, auth, datasets, datasources, health, queries, security, sql_gen, workspaces
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.base import Base
@@ -54,6 +54,7 @@ def create_app() -> FastAPI:
     application.include_router(assistant.router, prefix=settings.api_v1_prefix)
     application.include_router(sql_gen.router, prefix=settings.api_v1_prefix)
     application.include_router(security.router, prefix=settings.api_v1_prefix)
+    application.include_router(queries.router, prefix=settings.api_v1_prefix)
     return application
 
 
