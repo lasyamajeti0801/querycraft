@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
     create_refresh_token,
+    decode_token,
     generate_mfa_secret,
     generate_opaque_token,
     get_mfa_provisioning_uri,
