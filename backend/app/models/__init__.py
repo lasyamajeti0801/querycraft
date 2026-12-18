@@ -1,4 +1,5 @@
 """SQLAlchemy ORM models package."""
+from app.models.admin import AIUsageLog, SystemSetting
 from app.models.conversation import AIProviderConfig, Conversation, ConversationMessage
 from app.models.dashboard import Dashboard, DashboardShare, DashboardWidget
 from app.models.datasource import DataSource, Dataset, DatasetVersion
@@ -38,4 +39,6 @@ __all__ = [
     "DashboardShare",
     "ScheduledReport",
     "ReportExecution",
+    "AIUsageLog",
+    "SystemSetting",
 ]
