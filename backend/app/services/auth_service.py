@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
     create_refresh_token,
+    decode_token,
     generate_opaque_token,
     hash_opaque_token,
     hash_password,
@@ -48,7 +49,6 @@ def register_user(db: Session, email: str, full_name: str, password: str, ip: Op
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
-    # First registered user becomes admin; subsequent default to analyst
     user_count = db.query(User).count()
     role = "admin" if user_count == 0 else "analyst"
 
@@ -159,3 +159,69 @@ def authenticate_user(
         "expires_in": settings.access_token_expire_minutes * 60,
         "user": user,
     }
+
+
+def rotate_refresh_token(db: Session, refresh_token: str, ip_address: Optional[str] = None) -> dict:
+    """Validate and rotate a refresh token, revoking the previous session JTI."""
+    try:
+        payload = decode_token(refresh_token)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+
+    if payload.get("type") != "refresh":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
+
+    jti = payload.get("jti")
+    user_id = payload.get("sub")
+    session = db.scalar(select(UserSession).where(UserSession.refresh_token_jti == jti))
+    if not session or session.revoked:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session revoked or not found")
+
+    exp = session.expires_at
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    if exp < datetime.now(timezone.utc):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh session expired")
+
+    user = db.get(User, user_id)
+    if not user or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User inactive")
+
+    # Revoke old session and issue rotated session
+    session.revoked = True
+    settings = get_settings()
+    new_access = create_access_token(subject=user.id, role=user.role)
+    new_refresh, new_jti, new_exp = create_refresh_token(subject=user.id)
+    new_session = UserSession(
+        user_id=user.id,
+        refresh_token_jti=new_jti,
+        ip_address=ip_address,
+        user_agent=session.user_agent,
+        expires_at=new_exp,
+    )
+    db.add(new_session)
+    db.commit()
+
+    return {
+        "access_token": new_access,
+        "refresh_token": new_refresh,
+        "token_type": "bearer",
+        "expires_in": settings.access_token_expire_minutes * 60,
+        "user": user,
+    }
+
+
+def revoke_session_by_token(db: Session, refresh_token: str, user_id: str) -> None:
+    """Revoke the session associated with the provided refresh token."""
+    try:
+        payload = decode_token(refresh_token)
+    except ValueError:
+        return
+    jti = payload.get("jti")
+    session = db.scalar(
+        select(UserSession).where(UserSession.refresh_token_jti == jti, UserSession.user_id == user_id)
+    )
+    if session:
+        session.revoked = True
+        record_audit_event(db, action="user.logout", resource_type="session", user_id=user_id, resource_id=session.id)
+        db.commit()
