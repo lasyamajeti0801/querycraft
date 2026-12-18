@@ -8,6 +8,8 @@ import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { AccountSettingsPage } from "@/pages/AccountSettingsPage";
 import { WorkspaceSettingsPage } from "@/pages/WorkspaceSettingsPage";
+import { DataSourcesPage } from "@/pages/DataSourcesPage";
+import { DatasetsPage } from "@/pages/DatasetsPage";
 
 function PlaceholderWorkspace({ title }: { title: string }) {
   return (
@@ -42,8 +44,8 @@ export default function App() {
                       <Route path="/assistant" element={<PlaceholderWorkspace title="AI Conversational Assistant" />} />
                       <Route path="/sql-editor" element={<PlaceholderWorkspace title="SQL Editor & Schema Explorer" />} />
                       <Route path="/dashboards" element={<PlaceholderWorkspace title="Dashboards" />} />
-                      <Route path="/datasources" element={<PlaceholderWorkspace title="Data Sources" />} />
-                      <Route path="/datasets" element={<PlaceholderWorkspace title="Datasets" />} />
+                      <Route path="/datasources" element={<DataSourcesPage />} />
+                      <Route path="/datasets" element={<DatasetsPage />} />
                       <Route path="/history" element={<PlaceholderWorkspace title="Query History" />} />
                       <Route path="/reports" element={<PlaceholderWorkspace title="Reports & Exports" />} />
                       <Route path="/security" element={<PlaceholderWorkspace title="SQL Security" />} />
