@@ -15,6 +15,7 @@ import { SqlEditorPage } from "@/pages/SqlEditorPage";
 import { SecurityPage } from "@/pages/SecurityPage";
 import { QueryHistoryPage } from "@/pages/QueryHistoryPage";
 import { DashboardsPage } from "@/pages/DashboardsPage";
+import { ReportsPage } from "@/pages/ReportsPage";
 
 function PlaceholderWorkspace({ title }: { title: string }) {
   return (
@@ -52,7 +53,7 @@ export default function App() {
                       <Route path="/datasources" element={<DataSourcesPage />} />
                       <Route path="/datasets" element={<DatasetsPage />} />
                       <Route path="/history" element={<QueryHistoryPage />} />
-                      <Route path="/reports" element={<PlaceholderWorkspace title="Reports & Exports" />} />
+                      <Route path="/reports" element={<ReportsPage />} />
                       <Route path="/security" element={<SecurityPage />} />
                       <Route path="/workspaces" element={<WorkspaceSettingsPage />} />
                       <Route path="/admin" element={<PlaceholderWorkspace title="Enterprise Admin" />} />
