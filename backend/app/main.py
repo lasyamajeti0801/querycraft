@@ -13,6 +13,7 @@ from app.api.v1 import (
     datasets,
     datasources,
     health,
+    monitoring,
     queries,
     reports,
     security,
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     application.include_router(dashboards.router, prefix=settings.api_v1_prefix)
     application.include_router(reports.router, prefix=settings.api_v1_prefix)
     application.include_router(admin.router, prefix=settings.api_v1_prefix)
+    application.include_router(monitoring.router, prefix=settings.api_v1_prefix)
     return application
 
 
