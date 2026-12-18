@@ -14,8 +14,28 @@ from app.schemas.dashboard import (
     WidgetResponse,
     WidgetUpdate,
 )
+from app.services.dashboard_templates import DASHBOARD_TEMPLATES, instantiate_dashboard_template
 
 router = APIRouter(prefix="/dashboards", tags=["Dashboard Builder"])
+
+
+@router.get("/templates")
+def list_templates(_tenant: TenantContext = Depends(get_tenant_context)):
+    """List pre-built dashboard templates."""
+    return [
+        {"key": k, "name": v["name"], "description": v["description"], "widget_count": len(v["widgets"])}
+        for k, v in DASHBOARD_TEMPLATES.items()
+    ]
+
+
+@router.post("/templates/{template_key}", response_model=DashboardResponse, status_code=201)
+def create_from_template(
+    template_key: str,
+    tenant: TenantContext = Depends(require_workspace_roles(["admin", "manager", "analyst"])),
+    db: Session = Depends(get_db),
+):
+    """Instantiate a dashboard from an enterprise template."""
+    return instantiate_dashboard_template(db, tenant.workspace.id, tenant.user.id, template_key)
 
 
 @router.post("", response_model=DashboardResponse, status_code=201)
