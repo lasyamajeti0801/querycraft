@@ -1,7 +1,7 @@
 # QueryCraft Project Status
 
 - **Repository:** https://github.com/lasyamajeti0801/querycraft
-- **Default Branch (`main`):** 100 commits across 15 planned engineering phases
+- **Default Branch (`main`):** 100 commits across 15 development phases
 - **Pull Requests:** 150 total (99 merged into `main`, 51 open enhancement/review PRs, 0 closed unmerged)
 
 ## Implemented Core Modules (15 / 15)
@@ -21,6 +21,7 @@
 14. Enterprise Administration (Users, Orgs, Roles, Data Sources, AI Token Usage, Settings, Audit Logs)
 15. Monitoring and Security (Structured JSON Logging, Rate Limiting, CORS, Security Headers, Health & Prometheus Metrics)
 
-## Notes & Pending Items
-- **GitHub Actions Activation:** Workflow definitions are provided under `ci/github-actions/` (`ci.yml`, `security.yml`) along with `Makefile`. Pushing directly to `.github/workflows/` requires a GitHub token with the `workflow` OAuth scope (`gh auth refresh -s workflow`).
-- **Pending Open PR Enhancements (51 Open PRs):** Optional connectors (Snowflake, BigQuery, DuckDB, Parquet), WebAuthn passkeys, OIDC SSO, SCIM 2.0, pgvector schema RAG, Slack/Teams report delivery, PPTX slide export, Locust load tests, and Kubernetes Helm charts remain open for review.
+## Verification & Open Work
+- **Verified on `main`:** Backend `pytest -v` (23 passed), Frontend `tsc && vite build` (passed), Frontend `vitest run` (2 passed).
+- **CI Workflow Note:** `.github/workflows/*.yml` files require the GitHub OAuth `workflow` scope to push; local CI verification targets are provided in `Makefile` and `scripts/verify_all.sh`.
+- **51 Open Enhancement PRs:** Optional connectors (Snowflake, BigQuery, DuckDB, Parquet), WebAuthn passkeys, OIDC SSO, SCIM 2.0, pgvector RAG, Slack/Teams report delivery, PPTX slide export, Locust load tests, and Kubernetes Helm charts.
