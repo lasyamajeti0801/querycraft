@@ -28,7 +28,7 @@ def generate_sql_from_nl(
     dialect: str = "sqlite",
     limit: Optional[int] = None,
 ) -> GeneratedSQLResult:
-    """Generate dialect-aware SQL supporting JOINs, aggregations, CTEs, subqueries, and window ranking."""
+    """Generate dialect-aware SQL covering SELECT, JOIN, GROUP BY, CTEs, windows, dates, and comparative analysis."""
     if not schema_tables:
         return GeneratedSQLResult(
             sql="SELECT 1 AS status;",
@@ -40,8 +40,45 @@ def generate_sql_from_nl(
     q = question.lower()
     primary = schema_tables[0]
     t_name = primary["name"]
-    numeric, _dates, dims = pick_columns_by_role(primary)
+    numeric, dates, dims = pick_columns_by_role(primary)
     row_limit = limit or 100
+
+    # Date-based trend and period-over-period comparative analysis
+    if (dates and numeric) and any(k in q for k in ("trend", "monthly", "over time", "compare", "growth", "last 30", "last 7")):
+        date_col = dates[0]
+        metric = next((m for m in numeric if m.lower() in q), numeric[0])
+        if any(k in q for k in ("compare", "growth", "versus", "vs", "period")):
+            raw_sql = (
+                f"WITH period_totals AS (\n"
+                f"  SELECT SUBSTR(CAST({date_col} AS TEXT), 1, 7) AS period,\n"
+                f"         SUM({metric}) AS period_value\n"
+                f"  FROM {t_name}\n"
+                f"  GROUP BY SUBSTR(CAST({date_col} AS TEXT), 1, 7)\n"
+                f")\n"
+                f"SELECT period, period_value,\n"
+                f"       LAG(period_value) OVER (ORDER BY period) AS previous_period_value,\n"
+                f"       period_value - COALESCE(LAG(period_value) OVER (ORDER BY period), 0) AS period_delta\n"
+                f"FROM period_totals\n"
+                f"ORDER BY period ASC\n"
+                f"LIMIT {row_limit}"
+            )
+            pattern = "period_comparative_analysis"
+            expl = f"Computes period-over-period {metric} comparison using LAG() over {date_col}."
+        else:
+            raw_sql = (
+                f"SELECT SUBSTR(CAST({date_col} AS TEXT), 1, 7) AS period,\n"
+                f"       SUM({metric}) AS total_{metric},\n"
+                f"       COUNT(*) AS row_count\n"
+                f"FROM {t_name}\n"
+                f"GROUP BY SUBSTR(CAST({date_col} AS TEXT), 1, 7)\n"
+                f"ORDER BY period ASC\n"
+                f"LIMIT {row_limit}"
+            )
+            pattern = "date_trend_aggregation"
+            expl = f"Aggregates {metric} chronologically by {date_col}."
+
+        final_sql = transpile_sql(raw_sql, "sqlite", normalize_dialect(dialect))
+        return GeneratedSQLResult(sql=final_sql, dialect=dialect, pattern_used=pattern, explanation=expl)
 
     # Window function & ranking CTE pattern
     if any(k in q for k in ("rank", "dense_rank", "top ", "running total", "cumulative", "window")) and numeric:
@@ -77,7 +114,6 @@ def generate_sql_from_nl(
         final_sql = transpile_sql(raw_sql, "sqlite", normalize_dialect(dialect))
         return GeneratedSQLResult(sql=final_sql, dialect=dialect, pattern_used=pattern, explanation=expl)
 
-    # Subquery above-average filter pattern
     if any(k in q for k in ("above average", "greater than average", "exceeds average")) and numeric:
         metric = next((m for m in numeric if m.lower() in q), numeric[0])
         cols_sel = ", ".join([c["name"] for c in primary.get("columns", [])[:5]])
