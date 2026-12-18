@@ -1,0 +1,6 @@
+{
+  "title": "QueryCraft API & Query Engine Overview",
+  "panels": [
+    {"id": 1, "title": "Total Analytical Queries", "type": "stat", "targets": [{"expr": "querycraft_queries_total"}]}
+  ]
+}
