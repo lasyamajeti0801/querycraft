@@ -3,11 +3,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import health
 from app.core.config import get_settings
+from app.core.logging import configure_logging
+from app.middleware.request_id import RequestContextMiddleware
+from app.middleware.security import SecurityHeadersMiddleware
 
 
 def create_app() -> FastAPI:
     """Create and configure the QueryCraft FastAPI application."""
     settings = get_settings()
+    configure_logging("DEBUG" if settings.debug else "INFO")
+
     application = FastAPI(
         title=f"{settings.app_name} API",
         version=settings.app_version,
@@ -16,6 +21,8 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
 
+    application.add_middleware(SecurityHeadersMiddleware)
+    application.add_middleware(RequestContextMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
