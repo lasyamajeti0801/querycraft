@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import (
     account,
+    admin,
     analytics,
     assistant,
     auth,
@@ -72,6 +73,7 @@ def create_app() -> FastAPI:
     application.include_router(analytics.router, prefix=settings.api_v1_prefix)
     application.include_router(dashboards.router, prefix=settings.api_v1_prefix)
     application.include_router(reports.router, prefix=settings.api_v1_prefix)
+    application.include_router(admin.router, prefix=settings.api_v1_prefix)
     return application
 
 
