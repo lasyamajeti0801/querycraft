@@ -1,8 +1,12 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { AuthProvider } from "@/contexts/AuthContext";
 import { ToastProvider } from "@/components/ui/toast";
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoginPage } from "@/pages/LoginPage";
+import { RegisterPage } from "@/pages/RegisterPage";
+import { AccountSettingsPage } from "@/pages/AccountSettingsPage";
 
 function PlaceholderWorkspace({ title }: { title: string }) {
   return (
@@ -23,24 +27,35 @@ export default function App() {
   return (
     <ThemeProvider>
       <ToastProvider>
-        <BrowserRouter>
-          <AppShell>
+        <AuthProvider>
+          <BrowserRouter>
             <Routes>
-              <Route path="/" element={<PlaceholderWorkspace title="Enterprise Analytics Overview" />} />
-              <Route path="/assistant" element={<PlaceholderWorkspace title="AI Conversational Assistant" />} />
-              <Route path="/sql-editor" element={<PlaceholderWorkspace title="SQL Editor & Schema Explorer" />} />
-              <Route path="/dashboards" element={<PlaceholderWorkspace title="Dashboards" />} />
-              <Route path="/datasources" element={<PlaceholderWorkspace title="Data Sources" />} />
-              <Route path="/datasets" element={<PlaceholderWorkspace title="Datasets" />} />
-              <Route path="/history" element={<PlaceholderWorkspace title="Query History" />} />
-              <Route path="/reports" element={<PlaceholderWorkspace title="Reports & Exports" />} />
-              <Route path="/security" element={<PlaceholderWorkspace title="SQL Security" />} />
-              <Route path="/workspaces" element={<PlaceholderWorkspace title="Workspaces" />} />
-              <Route path="/admin" element={<PlaceholderWorkspace title="Enterprise Admin" />} />
-              <Route path="/account" element={<PlaceholderWorkspace title="Account Settings" />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/*"
+                element={
+                  <AppShell>
+                    <Routes>
+                      <Route path="/" element={<PlaceholderWorkspace title="Enterprise Analytics Overview" />} />
+                      <Route path="/assistant" element={<PlaceholderWorkspace title="AI Conversational Assistant" />} />
+                      <Route path="/sql-editor" element={<PlaceholderWorkspace title="SQL Editor & Schema Explorer" />} />
+                      <Route path="/dashboards" element={<PlaceholderWorkspace title="Dashboards" />} />
+                      <Route path="/datasources" element={<PlaceholderWorkspace title="Data Sources" />} />
+                      <Route path="/datasets" element={<PlaceholderWorkspace title="Datasets" />} />
+                      <Route path="/history" element={<PlaceholderWorkspace title="Query History" />} />
+                      <Route path="/reports" element={<PlaceholderWorkspace title="Reports & Exports" />} />
+                      <Route path="/security" element={<PlaceholderWorkspace title="SQL Security" />} />
+                      <Route path="/workspaces" element={<PlaceholderWorkspace title="Workspaces" />} />
+                      <Route path="/admin" element={<PlaceholderWorkspace title="Enterprise Admin" />} />
+                      <Route path="/account" element={<AccountSettingsPage />} />
+                    </Routes>
+                  </AppShell>
+                }
+              />
             </Routes>
-          </AppShell>
-        </BrowserRouter>
+          </BrowserRouter>
+        </AuthProvider>
       </ToastProvider>
     </ThemeProvider>
   );
