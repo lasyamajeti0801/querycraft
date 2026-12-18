@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { AccountSettingsPage } from "@/pages/AccountSettingsPage";
+import { WorkspaceSettingsPage } from "@/pages/WorkspaceSettingsPage";
 
 function PlaceholderWorkspace({ title }: { title: string }) {
   return (
@@ -46,7 +47,7 @@ export default function App() {
                       <Route path="/history" element={<PlaceholderWorkspace title="Query History" />} />
                       <Route path="/reports" element={<PlaceholderWorkspace title="Reports & Exports" />} />
                       <Route path="/security" element={<PlaceholderWorkspace title="SQL Security" />} />
-                      <Route path="/workspaces" element={<PlaceholderWorkspace title="Workspaces" />} />
+                      <Route path="/workspaces" element={<WorkspaceSettingsPage />} />
                       <Route path="/admin" element={<PlaceholderWorkspace title="Enterprise Admin" />} />
                       <Route path="/account" element={<AccountSettingsPage />} />
                     </Routes>
