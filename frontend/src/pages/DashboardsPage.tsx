@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { GripVertical, Maximize2, Plus, Share2, Trash2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { GripVertical, Maximize2, Plus, Share2 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ChartRenderer, ChartType } from "@/components/charts/ChartRenderer";
+import { DashboardToolbar } from "@/components/dashboard/DashboardToolbar";
 
 interface WidgetItem {
   id: string;
@@ -35,6 +36,7 @@ const DEMO_SERIES = [
 
 export function DashboardsPage() {
   const { notify } = useToast();
+  const containerRef = useRef<HTMLDivElement>(null);
   const [dashboards, setDashboards] = useState<DashboardItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
@@ -42,6 +44,10 @@ export function DashboardsPage() {
   const [widgetType, setWidgetType] = useState<ChartType>("bar");
   const [widgetSql, setWidgetSql] = useState("SELECT region, SUM(revenue) AS total FROM sales GROUP BY region;");
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dateFrom, setDateFrom] = useState("2026-01-01");
+  const [dateTo, setDateTo] = useState("2026-12-31");
+  const [segmentFilter, setSegmentFilter] = useState("");
+  const [refreshSeconds, setRefreshSeconds] = useState(0);
 
   const loadDashboards = async () => {
     try {
@@ -56,6 +62,14 @@ export function DashboardsPage() {
   useEffect(() => {
     loadDashboards();
   }, []);
+
+  useEffect(() => {
+    if (!refreshSeconds) return;
+    const timer = setInterval(() => {
+      loadDashboards();
+    }, refreshSeconds * 1000);
+    return () => clearInterval(timer);
+  }, [refreshSeconds]);
 
   const activeDash = dashboards.find((d) => d.id === activeId) || dashboards[0] || null;
 
@@ -105,8 +119,20 @@ export function DashboardsPage() {
     setDraggedId(null);
   };
 
+  const handleToggleFullscreen = () => {
+    if (!document.fullscreenElement && containerRef.current?.requestFullscreen) {
+      containerRef.current.requestFullscreen().catch(() => {});
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  const filteredSeries = segmentFilter
+    ? DEMO_SERIES.filter((r) => r.category.toLowerCase().includes(segmentFilter.toLowerCase()))
+    : DEMO_SERIES;
+
   return (
-    <div className="space-y-6">
+    <div ref={containerRef} className="space-y-6">
       <Card>
         <CardHeader><CardTitle>Dashboards & Builder</CardTitle></CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">
@@ -124,15 +150,26 @@ export function DashboardsPage() {
         </CardContent>
       </Card>
 
+      <DashboardToolbar
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        segmentFilter={segmentFilter}
+        refreshSeconds={refreshSeconds}
+        onDateFromChange={setDateFrom}
+        onDateToChange={setDateTo}
+        onSegmentChange={setSegmentFilter}
+        onRefreshSecondsChange={setRefreshSeconds}
+        onManualRefresh={loadDashboards}
+        onToggleFullscreen={handleToggleFullscreen}
+      />
+
       {activeDash && (
         <>
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm">{activeDash.name} — Add Widget</CardTitle>
-                <div className="flex gap-2">
-                  {activeDash.is_shared && <Badge variant="info"><Share2 className="h-3 w-3 mr-1" />Shared</Badge>}
-                </div>
+                {activeDash.is_shared && <Badge variant="info"><Share2 className="h-3 w-3 mr-1" />Shared</Badge>}
               </div>
             </CardHeader>
             <CardContent>
@@ -175,7 +212,7 @@ export function DashboardsPage() {
                     </Button>
                   </CardHeader>
                   <CardContent>
-                    <ChartRenderer chartType={w.chart_type} columns={["category", "revenue"]} rows={DEMO_SERIES} />
+                    <ChartRenderer chartType={w.chart_type} columns={["category", "revenue"]} rows={filteredSeries} />
                   </CardContent>
                 </Card>
               </div>
