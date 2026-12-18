@@ -1,6 +1,7 @@
 """SQLAlchemy ORM models package."""
 from app.models.conversation import AIProviderConfig, Conversation, ConversationMessage
 from app.models.datasource import DataSource, Dataset, DatasetVersion
+from app.models.query_execution import QueryExecution
 from app.models.security import QueryApprovalRequest, SecurityAuditLog
 from app.models.user import AuditEvent, User, UserSession, VerificationToken
 from app.models.workspace import (
@@ -29,4 +30,5 @@ __all__ = [
     "ConversationMessage",
     "QueryApprovalRequest",
     "SecurityAuditLog",
+    "QueryExecution",
 ]
