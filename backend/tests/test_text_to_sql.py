@@ -38,7 +38,7 @@ def test_sql_patterns_join_cte_window_subquery_and_comparative():
     assert "WITH" in ranked.sql.upper()
 
     subq = generate_sql_from_nl("Orders with revenue above average", SAMPLE_SCHEMA)
-    assert "SELECT AVG" in subq.sql.upper()
+    assert "AVG(REVENUE)" in subq.sql.upper()
 
     comp = generate_sql_from_nl("Compare monthly revenue growth over time", SAMPLE_SCHEMA)
     assert "LAG(" in comp.sql.upper()
