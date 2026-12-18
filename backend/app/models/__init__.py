@@ -3,6 +3,7 @@ from app.models.conversation import AIProviderConfig, Conversation, Conversation
 from app.models.dashboard import Dashboard, DashboardShare, DashboardWidget
 from app.models.datasource import DataSource, Dataset, DatasetVersion
 from app.models.query_execution import QueryExecution
+from app.models.report import ReportExecution, ScheduledReport
 from app.models.security import QueryApprovalRequest, SecurityAuditLog
 from app.models.user import AuditEvent, User, UserSession, VerificationToken
 from app.models.workspace import (
@@ -35,4 +36,6 @@ __all__ = [
     "Dashboard",
     "DashboardWidget",
     "DashboardShare",
+    "ScheduledReport",
+    "ReportExecution",
 ]
