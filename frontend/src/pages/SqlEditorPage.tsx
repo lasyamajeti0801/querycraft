@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Play } from "lucide-react";
+import { BarChart3, Play } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SchemaExplorer, SchemaTable } from "@/components/schema/SchemaExplorer";
 import { ResultsTable } from "@/components/query/ResultsTable";
+import { ChartRenderer, ChartType } from "@/components/charts/ChartRenderer";
+import { InsightsPanel, InsightsPayload } from "@/components/analytics/InsightsPanel";
 
 interface DataSourceItem {
   id: string;
@@ -33,6 +35,8 @@ export function SqlEditorPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [execMeta, setExecMeta] = useState<{ ms: number; cacheHit: boolean } | null>(null);
   const [plan, setPlan] = useState<unknown[] | null>(null);
+  const [chartType, setChartType] = useState<ChartType>("bar");
+  const [insights, setInsights] = useState<InsightsPayload | null>(null);
 
   useEffect(() => {
     apiRequest<DataSourceItem[]>("/datasources")
@@ -83,6 +87,18 @@ export function SqlEditorPage() {
       setPage(res.pagination.page);
       setTotalPages(res.pagination.total_pages);
       setExecMeta({ ms: res.execution.execution_ms, cacheHit: res.execution.cache_hit });
+
+      const analysis = await apiRequest<{
+        chart_recommendations: { chart_type: ChartType }[];
+        insights: InsightsPayload;
+      }>("/analytics/analyze", {
+        method: "POST",
+        body: JSON.stringify({ columns: res.columns, rows: res.pagination.items, question: nlPrompt }),
+      });
+      if (analysis.chart_recommendations.length > 0) {
+        setChartType(analysis.chart_recommendations[0].chart_type);
+      }
+      setInsights(analysis.insights);
     } catch (err) {
       notify({ title: "Execution blocked or failed", description: err instanceof Error ? err.message : "Error", variant: "error" });
     }
@@ -161,7 +177,7 @@ export function SqlEditorPage() {
             </div>
             <textarea
               aria-label="SQL Editor"
-              rows={8}
+              rows={7}
               value={sql}
               onChange={(e) => setSql(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-slate-950 p-3 font-mono text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-slate-700"
@@ -175,20 +191,47 @@ export function SqlEditorPage() {
         </Card>
 
         {execMeta && (
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm">Query Results</CardTitle>
-                <div className="flex gap-2">
-                  <Badge variant="info">{execMeta.ms} ms</Badge>
-                  {execMeta.cacheHit && <Badge variant="success">Cached</Badge>}
+          <>
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-brand-600" /> Interactive Visualization
+                  </CardTitle>
+                  <select
+                    aria-label="Visualization type"
+                    value={chartType}
+                    onChange={(e) => setChartType(e.target.value as ChartType)}
+                    className="h-8 rounded-lg border border-slate-300 px-2 text-xs dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    {["bar", "line", "area", "pie", "scatter", "heatmap", "histogram", "kpi", "pivot", "trend", "comparative"].map((t) => (
+                      <option key={t} value={t}>{t.toUpperCase()}</option>
+                    ))}
+                  </select>
                 </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <ResultsTable columns={columns} rows={rows} page={page} totalPages={totalPages} onPageChange={(p) => handleExecute(p)} />
-            </CardContent>
-          </Card>
+              </CardHeader>
+              <CardContent>
+                <ChartRenderer chartType={chartType} columns={columns} rows={rows} />
+              </CardContent>
+            </Card>
+
+            {insights && <InsightsPanel insights={insights} />}
+
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm">Query Results</CardTitle>
+                  <div className="flex gap-2">
+                    <Badge variant="info">{execMeta.ms} ms</Badge>
+                    {execMeta.cacheHit && <Badge variant="success">Cached</Badge>}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <ResultsTable columns={columns} rows={rows} page={page} totalPages={totalPages} onPageChange={(p) => handleExecute(p)} />
+              </CardContent>
+            </Card>
+          </>
         )}
 
         {plan && (
