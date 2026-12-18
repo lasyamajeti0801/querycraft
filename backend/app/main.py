@@ -8,6 +8,7 @@ from app.api.v1 import (
     analytics,
     assistant,
     auth,
+    dashboards,
     datasets,
     datasources,
     health,
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
     application.include_router(security.router, prefix=settings.api_v1_prefix)
     application.include_router(queries.router, prefix=settings.api_v1_prefix)
     application.include_router(analytics.router, prefix=settings.api_v1_prefix)
+    application.include_router(dashboards.router, prefix=settings.api_v1_prefix)
     return application
 
 
