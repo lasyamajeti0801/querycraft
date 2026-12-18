@@ -1,12 +1,23 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import health
+from app.api.v1 import auth, health
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.db.base import Base
+from app.db.session import engine
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.request_id import RequestContextMiddleware
 from app.middleware.security import SecurityHeadersMiddleware
+import app.models  # noqa: F401
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
 
 
 def create_app() -> FastAPI:
@@ -20,6 +31,7 @@ def create_app() -> FastAPI:
         description="Enterprise Natural Language Data Query & Analytics Platform",
         docs_url="/docs",
         redoc_url="/redoc",
+        lifespan=lifespan,
     )
 
     application.add_middleware(SecurityHeadersMiddleware)
@@ -34,6 +46,7 @@ def create_app() -> FastAPI:
     )
 
     application.include_router(health.router, prefix=settings.api_v1_prefix)
+    application.include_router(auth.router, prefix=settings.api_v1_prefix)
     return application
 
 
