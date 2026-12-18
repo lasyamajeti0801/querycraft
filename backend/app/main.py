@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import health
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.request_id import RequestContextMiddleware
 from app.middleware.security import SecurityHeadersMiddleware
 
@@ -22,6 +23,7 @@ def create_app() -> FastAPI:
     )
 
     application.add_middleware(SecurityHeadersMiddleware)
+    application.add_middleware(RateLimitMiddleware)
     application.add_middleware(RequestContextMiddleware)
     application.add_middleware(
         CORSMiddleware,
