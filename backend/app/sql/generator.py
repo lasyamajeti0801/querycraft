@@ -28,7 +28,7 @@ def generate_sql_from_nl(
     dialect: str = "sqlite",
     limit: Optional[int] = None,
 ) -> GeneratedSQLResult:
-    """Generate dialect-aware SQL supporting SELECT, JOIN, GROUP BY, and aggregations."""
+    """Generate dialect-aware SQL supporting JOINs, aggregations, CTEs, subqueries, and window ranking."""
     if not schema_tables:
         return GeneratedSQLResult(
             sql="SELECT 1 AS status;",
@@ -43,7 +43,59 @@ def generate_sql_from_nl(
     numeric, _dates, dims = pick_columns_by_role(primary)
     row_limit = limit or 100
 
-    # Check multi-table JOIN aggregation
+    # Window function & ranking CTE pattern
+    if any(k in q for k in ("rank", "dense_rank", "top ", "running total", "cumulative", "window")) and numeric:
+        metric = next((m for m in numeric if m.lower() in q), numeric[0])
+        dim = next((d for d in dims if d.lower() in q), dims[0] if dims else "id")
+        if "running total" in q or "cumulative" in q:
+            raw_sql = (
+                f"WITH ordered_metrics AS (\n"
+                f"  SELECT {dim}, {metric},\n"
+                f"         SUM({metric}) OVER (ORDER BY {dim}) AS running_total\n"
+                f"  FROM {t_name}\n"
+                f")\n"
+                f"SELECT * FROM ordered_metrics LIMIT {row_limit}"
+            )
+            pattern = "window_running_total_cte"
+            expl = f"Uses a CTE and SUM() OVER() window function to compute cumulative {metric} on {t_name}."
+        else:
+            raw_sql = (
+                f"WITH aggregated AS (\n"
+                f"  SELECT {dim}, SUM({metric}) AS total_{metric}\n"
+                f"  FROM {t_name}\n"
+                f"  GROUP BY {dim}\n"
+                f"), ranked AS (\n"
+                f"  SELECT {dim}, total_{metric},\n"
+                f"         DENSE_RANK() OVER (ORDER BY total_{metric} DESC) AS rank_position\n"
+                f"  FROM aggregated\n"
+                f")\n"
+                f"SELECT * FROM ranked WHERE rank_position <= {min(row_limit, 25)}"
+            )
+            pattern = "cte_window_ranking"
+            expl = f"Ranks {dim} by total {metric} using a multi-step CTE and DENSE_RANK() window function."
+
+        final_sql = transpile_sql(raw_sql, "sqlite", normalize_dialect(dialect))
+        return GeneratedSQLResult(sql=final_sql, dialect=dialect, pattern_used=pattern, explanation=expl)
+
+    # Subquery above-average filter pattern
+    if any(k in q for k in ("above average", "greater than average", "exceeds average")) and numeric:
+        metric = next((m for m in numeric if m.lower() in q), numeric[0])
+        cols_sel = ", ".join([c["name"] for c in primary.get("columns", [])[:5]])
+        raw_sql = (
+            f"SELECT {cols_sel}\n"
+            f"FROM {t_name}\n"
+            f"WHERE {metric} > (SELECT AVG({metric}) FROM {t_name})\n"
+            f"ORDER BY {metric} DESC\n"
+            f"LIMIT {row_limit}"
+        )
+        final_sql = transpile_sql(raw_sql, "sqlite", normalize_dialect(dialect))
+        return GeneratedSQLResult(
+            sql=final_sql,
+            dialect=dialect,
+            pattern_used="scalar_subquery",
+            explanation=f"Filters {t_name} rows where {metric} exceeds the table-wide average using a subquery.",
+        )
+
     join_info = infer_join_relationship(schema_tables) if any(k in q for k in ("join", "customer", "product", "department", "with")) else None
     if join_info and numeric:
         t1, k1, t2, k2 = join_info
